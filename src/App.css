@@ -179,6 +179,12 @@ body {
   font-size: 5rem;
 }
 
+.error-message {
+  color: #d0021b;
+  font-size: 0.9rem;
+  margin-top: 0.5rem;
+}
+
 .input-remember {
   display: flex;
 }

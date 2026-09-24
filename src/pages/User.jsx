@@ -1,3 +1,6 @@
+import { Navigate } from "react-router-dom";
+import { useSelector } from "react-redux";
+
 const accounts = [
   {
     id: "checking",
@@ -20,6 +23,12 @@ const accounts = [
 ];
 
 const User = () => {
+  const token = useSelector((state) => state.auth.token);
+
+  if (!token) {
+    return <Navigate to="/sign-in" replace />;
+  }
+
   return (
     <main className="main bg-dark">
       <div className="header">

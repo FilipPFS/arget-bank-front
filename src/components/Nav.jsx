@@ -1,8 +1,11 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { useDispatch, useSelector } from "react-redux";
+import { logout } from "../store/authSlice";
 
 const Nav = () => {
-  const { pathname } = useLocation();
-  const isLoggedIn = pathname === "/user";
+  const dispatch = useDispatch();
+  const token = useSelector((state) => state.auth.token);
+  const isLoggedIn = Boolean(token);
   const firstName = "Tony";
 
   return (
@@ -22,7 +25,11 @@ const Nav = () => {
               <i className="fa fa-user-circle"></i>
               {firstName}
             </Link>
-            <Link className="main-nav-item" to="/">
+            <Link
+              className="main-nav-item"
+              to="/"
+              onClick={() => dispatch(logout())}
+            >
               <i className="fa fa-sign-out"></i>
               Sign Out
             </Link>
