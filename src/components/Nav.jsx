@@ -5,8 +5,8 @@ import { logout } from "../store/authSlice";
 const Nav = () => {
   const dispatch = useDispatch();
   const token = useSelector((state) => state.auth.token);
+  const user = useSelector((state) => state.auth.user);
   const isLoggedIn = Boolean(token);
-  const firstName = "Tony";
 
   return (
     <nav className="main-nav">
@@ -23,7 +23,7 @@ const Nav = () => {
           <>
             <Link className="main-nav-item" to="/user">
               <i className="fa fa-user-circle"></i>
-              {firstName}
+              {user?.firstName ?? ""}
             </Link>
             <Link
               className="main-nav-item"

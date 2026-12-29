@@ -1,6 +1,5 @@
 import { configureStore } from "@reduxjs/toolkit";
-import authReducer from "./authSlice";
-import { setAuthToken } from "../api/axiosInstance";
+import authReducer, { getProfile } from "./authSlice";
 
 export const store = configureStore({
   reducer: {
@@ -8,5 +7,6 @@ export const store = configureStore({
   },
 });
 
-setAuthToken(store.getState().auth.token);
-store.subscribe(() => setAuthToken(store.getState().auth.token));
+if (store.getState().auth.token) {
+  store.dispatch(getProfile());
+}

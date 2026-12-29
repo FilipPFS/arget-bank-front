@@ -1,0 +1,487 @@
+swagger: '2.0'
+info:
+  title: Argent Bank API - Transactions (Phase 2)
+  description: Proposed API endpoints for the Transactions feature
+  version: '1.0.0'
+  termsOfService: 'http://swagger.io/terms/'
+host: localhost:3001
+basePath: /api/v1
+schemes:
+  - http
+securityDefinitions:
+  Bearer:
+    type: apiKey
+    name: Authorization
+    in: header
+    description: 'JWT token. Format: Bearer <token>'
+security:
+  - Bearer: []
+tags:
+  - name: Accounts Module
+    description: User bank accounts
+  - name: Transactions Module
+    description: Account transactions and transaction information
+paths:
+  /accounts:
+    get:
+      tags:
+        - Accounts Module
+      summary: Get user accounts
+      description: Returns all the accounts belonging to the authenticated user (checking, savings, credit card).
+      produces:
+        - application/json
+      responses:
+        '200':
+          description: Accounts retrieved successfully
+          schema:
+            $ref: '#/definitions/AccountsResponse'
+        '401':
+          description: Unauthorized - missing or invalid token
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /accounts/{accountId}/transactions:
+    get:
+      tags:
+        - Transactions Module
+      summary: Get account transactions
+      description: >
+        Returns the transactions of a given account. By default, only the
+        transactions of the current month are returned. Calling this endpoint
+        for each account allows the front end to display transactions grouped by account.
+      produces:
+        - application/json
+      parameters:
+        - in: path
+          name: accountId
+          type: string
+          required: true
+          description: ID of the account
+        - in: query
+          name: month
+          type: string
+          required: false
+          pattern: '^\d{4}-(0[1-9]|1[0-2])$'
+          description: Month to retrieve, format YYYY-MM (defaults to the current month)
+        - in: query
+          name: type
+          type: string
+          enum: [credit, debit]
+          required: false
+          description: Filter on the transaction type
+        - in: query
+          name: page
+          type: integer
+          minimum: 1
+          default: 1
+          required: false
+          description: Page number
+        - in: query
+          name: limit
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 20
+          required: false
+          description: Number of transactions per page
+      responses:
+        '200':
+          description: Transactions retrieved successfully
+          schema:
+            $ref: '#/definitions/TransactionsResponse'
+        '400':
+          description: Invalid query parameters
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '401':
+          description: Unauthorized - missing or invalid token
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '403':
+          description: Forbidden - the account does not belong to the user
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: Account not found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /accounts/{accountId}/transactions/{transactionId}:
+    get:
+      tags:
+        - Transactions Module
+      summary: Get transaction details
+      description: Returns the full details of a single transaction (type, category, note...).
+      produces:
+        - application/json
+      parameters:
+        - $ref: '#/parameters/accountId'
+        - $ref: '#/parameters/transactionId'
+      responses:
+        '200':
+          description: Transaction retrieved successfully
+          schema:
+            $ref: '#/definitions/TransactionResponse'
+        '401':
+          description: Unauthorized - missing or invalid token
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '403':
+          description: Forbidden - the account does not belong to the user
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: Account or transaction not found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /accounts/{accountId}/transactions/{transactionId}/category:
+    put:
+      tags:
+        - Transactions Module
+      summary: Update transaction category
+      description: Modifies the category of a transaction.
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      parameters:
+        - $ref: '#/parameters/accountId'
+        - $ref: '#/parameters/transactionId'
+        - in: body
+          name: body
+          required: true
+          description: New category
+          schema:
+            $ref: '#/definitions/CategoryUpdate'
+      responses:
+        '200':
+          description: Category updated successfully
+          schema:
+            $ref: '#/definitions/TransactionResponse'
+        '400':
+          description: Invalid category
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '401':
+          description: Unauthorized - missing or invalid token
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '403':
+          description: Forbidden - the account does not belong to the user
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: Account or transaction not found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+  /accounts/{accountId}/transactions/{transactionId}/note:
+    post:
+      tags:
+        - Transactions Module
+      summary: Add a note to a transaction
+      description: Adds a note to a transaction that does not have one yet.
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      parameters:
+        - $ref: '#/parameters/accountId'
+        - $ref: '#/parameters/transactionId'
+        - in: body
+          name: body
+          required: true
+          description: Note content
+          schema:
+            $ref: '#/definitions/NotePayload'
+      responses:
+        '201':
+          description: Note added successfully
+          schema:
+            $ref: '#/definitions/TransactionResponse'
+        '400':
+          description: Invalid note (empty or too long)
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '401':
+          description: Unauthorized - missing or invalid token
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '403':
+          description: Forbidden - the account does not belong to the user
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: Account or transaction not found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '409':
+          description: Conflict - the transaction already has a note (use PUT)
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+    put:
+      tags:
+        - Transactions Module
+      summary: Update the note of a transaction
+      description: Replaces the existing note of a transaction.
+      consumes:
+        - application/json
+      produces:
+        - application/json
+      parameters:
+        - $ref: '#/parameters/accountId'
+        - $ref: '#/parameters/transactionId'
+        - in: body
+          name: body
+          required: true
+          description: New note content
+          schema:
+            $ref: '#/definitions/NotePayload'
+      responses:
+        '200':
+          description: Note updated successfully
+          schema:
+            $ref: '#/definitions/TransactionResponse'
+        '400':
+          description: Invalid note (empty or too long)
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '401':
+          description: Unauthorized - missing or invalid token
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '403':
+          description: Forbidden - the account does not belong to the user
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: Account, transaction or note not found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+    delete:
+      tags:
+        - Transactions Module
+      summary: Delete the note of a transaction
+      description: Removes the note attached to a transaction.
+      produces:
+        - application/json
+      parameters:
+        - $ref: '#/parameters/accountId'
+        - $ref: '#/parameters/transactionId'
+      responses:
+        '204':
+          description: Note deleted successfully
+        '401':
+          description: Unauthorized - missing or invalid token
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '403':
+          description: Forbidden - the account does not belong to the user
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '404':
+          description: Account, transaction or note not found
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+        '500':
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/ErrorResponse'
+
+parameters:
+  accountId:
+    in: path
+    name: accountId
+    type: string
+    required: true
+    description: ID of the account
+  transactionId:
+    in: path
+    name: transactionId
+    type: string
+    required: true
+    description: ID of the transaction
+
+definitions:
+  Account:
+    type: object
+    properties:
+      id:
+        type: string
+        example: '6512a3f9c2b1'
+      name:
+        type: string
+        example: Argent Bank Checking
+      accountNumber:
+        type: string
+        description: Last 4 digits of the account number
+        example: x8349
+      type:
+        type: string
+        enum: [checking, savings, credit]
+      balance:
+        type: number
+        format: double
+        example: 2082.79
+      balanceType:
+        type: string
+        enum: [available, current]
+      currency:
+        type: string
+        example: USD
+
+  Transaction:
+    type: object
+    properties:
+      id:
+        type: string
+        example: '7f3c9a21e4d8'
+      accountId:
+        type: string
+        example: '6512a3f9c2b1'
+      date:
+        type: string
+        format: date-time
+        example: '2020-06-20T10:30:00Z'
+      description:
+        type: string
+        example: Golden Sun Bakery
+      amount:
+        type: number
+        format: double
+        example: 5.00
+      balance:
+        type: number
+        format: double
+        description: Account balance after the transaction
+        example: 2082.79
+      type:
+        type: string
+        enum: [credit, debit]
+      transactionType:
+        type: string
+        description: Payment method
+        example: Electronic
+      category:
+        type: string
+        example: Food
+      note:
+        type: string
+        x-nullable: true
+        example: Lunch with the team
+
+  AccountsResponse:
+    type: object
+    properties:
+      status:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: Accounts retrieved successfully
+      body:
+        type: array
+        items:
+          $ref: '#/definitions/Account'
+
+  TransactionsResponse:
+    type: object
+    properties:
+      status:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: Transactions retrieved successfully
+      body:
+        type: object
+        properties:
+          account:
+            $ref: '#/definitions/Account'
+          month:
+            type: string
+            example: '2020-06'
+          transactions:
+            type: array
+            items:
+              $ref: '#/definitions/Transaction'
+          pagination:
+            type: object
+            properties:
+              page:
+                type: integer
+                example: 1
+              limit:
+                type: integer
+                example: 20
+              total:
+                type: integer
+                example: 42
+
+  TransactionResponse:
+    type: object
+    properties:
+      status:
+        type: integer
+        example: 200
+      message:
+        type: string
+        example: Transaction retrieved successfully
+      body:
+        $ref: '#/definitions/Transaction'
+
+  CategoryUpdate:
+    type: object
+    required:
+      - category
+    properties:
+      category:
+        type: string
+        enum: [Food, Housing, Transport, Shopping, Health, Leisure, Bills, Other]
+        example: Food
+
+  NotePayload:
+    type: object
+    required:
+      - note
+    properties:
+      note:
+        type: string
+        minLength: 1
+        maxLength: 255
+        example: Lunch with the team
+
+  ErrorResponse:
+    type: object
+    properties:
+      status:
+        type: integer
+        example: 404
+      message:
+        type: string
+        example: Transaction not found

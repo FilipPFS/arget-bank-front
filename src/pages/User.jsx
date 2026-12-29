@@ -1,5 +1,7 @@
 import { Navigate } from "react-router-dom";
-import { useSelector } from "react-redux";
+import { useState } from "react";
+import { useSelector, useDispatch } from "react-redux";
+import { updateProfile } from "../store/authSlice";
 
 const accounts = [
   {
@@ -24,6 +26,26 @@ const accounts = [
 
 const User = () => {
   const token = useSelector((state) => state.auth.token);
+  const user = useSelector((state) => state.auth.user);
+  const error = useSelector((state) => state.auth.error);
+  const dispatch = useDispatch();
+  const [isEditing, setIsEditing] = useState(false);
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+
+  const startEditing = () => {
+    setFirstName(user?.firstName ?? "");
+    setLastName(user?.lastName ?? "");
+    setIsEditing(true);
+  };
+
+  const handleSave = async (e) => {
+    e.preventDefault();
+    const result = await dispatch(updateProfile({ firstName, lastName }));
+    if (updateProfile.fulfilled.match(result)) {
+      setIsEditing(false);
+    }
+  };
 
   if (!token) {
     return <Navigate to="/sign-in" replace />;
@@ -35,9 +57,43 @@ const User = () => {
         <h1>
           Welcome back
           <br />
-          Tony Jarvis!
+          {!isEditing && (user ? `${user.firstName} ${user.lastName}!` : "...")}
         </h1>
-        <button className="edit-button">Edit Name</button>
+        {isEditing ? (
+          <form onSubmit={handleSave}>
+            <input
+              type="text"
+              aria-label="First name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+              required
+            />
+            <input
+              type="text"
+              aria-label="Last name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+              required
+            />
+            <div>
+              <button type="submit" className="edit-button">
+                Save
+              </button>
+              <button
+                type="button"
+                className="edit-button"
+                onClick={() => setIsEditing(false)}
+              >
+                Cancel
+              </button>
+            </div>
+            {error && <p>{error}</p>}
+          </form>
+        ) : (
+          <button className="edit-button" onClick={startEditing}>
+            Edit Name
+          </button>
+        )}
       </div>
       <h2 className="sr-only">Accounts</h2>
       {accounts.map((account) => (

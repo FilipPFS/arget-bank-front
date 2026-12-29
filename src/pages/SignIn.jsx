@@ -1,21 +1,34 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useDispatch, useSelector } from "react-redux";
-import { login } from "../store/authSlice";
+import { useDispatch } from "react-redux";
+import axios from "axios";
+import { setToken, getProfile } from "../store/authSlice";
 
 const SignIn = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState(null);
   const navigate = useNavigate();
   const dispatch = useDispatch();
-  const { status, error } = useSelector((state) => state.auth);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    const result = await dispatch(login({ email, password }));
-    if (login.fulfilled.match(result)) {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const response = await axios.post(
+        "http://localhost:3001/api/v1/user/login",
+        { email, password }
+      );
+      dispatch(setToken(response.data.body.token));
+      dispatch(getProfile());
       navigate("/user");
+    } catch (error) {
+      setError(error.response?.data?.message ?? "Login failed");
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -56,9 +69,9 @@ const SignIn = () => {
           <button
             type="submit"
             className="sign-in-button"
-            disabled={status === "loading"}
+            disabled={isLoading}
           >
-            {status === "loading" ? "Signing In..." : "Sign In"}
+            {isLoading ? "Signing In..." : "Sign In"}
           </button>
         </form>
       </section>
